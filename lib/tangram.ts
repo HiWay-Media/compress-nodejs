@@ -12,6 +12,7 @@
 
 import { TNGRM_BASE_URL, S3_SPACE, GET_CATEGORIES, PRESIGNED_URL_S3, ADD_VIDEO_THUMB, CREATE_UPLOAD, GET_RUNNING_SINGLE_INSTANCE, GET_RESTREAMERS, GET_RUNNING_INSTANCES, SCALE_RESTREAMER, GET_UPLOADS, GET_SINGLE_UPLOAD, SET_PUBLISHED_UPLOAD, SIGN_S3_URL, GET_JOBID_PROGRESS, CREDENTIALS, BULK_EVENTS_CREATE, RESTREAMER_HLS_START, RESTREAMER_HLS_STOP, RESTREAMER_PUSH_START, RESTREAMER_PUSH_STOP, RESTREAMER_PULL_START, RESTREAMER_PULL_STOP, GET_CUSTOMER_ZONE, EVENTS_HISTORY, LIVE_TO_VOD, GET_RESTREAMERS_OTT_ALL } from "./constants";
 
+import { fetchWithRetry } from "./retry";
 import Evaporate from "evaporate";
 import CryptoJS from "crypto-js";
 //
@@ -185,7 +186,8 @@ class TangramClient {
       if (presignedJson.response == "OK") {
         const presigned_url = presignedJson.message;
         const region = presignedJson.region;
-        const presignedUpload = await fetch(presigned_url, {
+        // MinIO restart (about 3 s down plus a 503): retry network errors and 5xx for up to 60 s.
+        const presignedUpload = await fetchWithRetry(presigned_url, {
           method: "PUT",
           body: file,
         });
